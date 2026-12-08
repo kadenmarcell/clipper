@@ -1,6 +1,9 @@
 {
   "name": "clipper",
-  "owner": { "name": "clipper" },
+  "description": "Clipping toolkit for Claude Code: find the best moments in VODs and render captioned vertical clips.",
+  "owner": {
+    "name": "clipper"
+  },
   "plugins": [
     {
       "name": "clipper",
