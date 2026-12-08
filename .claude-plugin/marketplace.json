@@ -1,0 +1,11 @@
+{
+  "name": "clipper",
+  "owner": { "name": "clipper" },
+  "plugins": [
+    {
+      "name": "clipper",
+      "source": "./",
+      "description": "Find the best moments in VODs and render captioned vertical clips."
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+# Creators you clip. Keep this honest — it's your record of who allows clipping.
+#
+# permission_status:
+#   clipping_program  creator runs a clipping / content-rewards program (follow its rules)
+#   permission        you were given permission (save where/when in permission_source)
+#   public_ok         creator publicly said clips are fine (link it in permission_source)
+#   unknown           no known permission (higher risk of claims) — the tools will warn
+#   denied            creator asked not to be clipped — the tools will refuse to render
+#
+# layout: blur-pad | center-crop | stack
+#   For "stack", set facecam_box / gameplay_box as fractions of the source frame:
+#   [x, y, width, height], e.g. a facecam in the top-right quarter = [0.75, 0.0, 0.25, 0.28]
+#
+# Example entry (delete or edit it):
+creators:
+  - handle: examplestreamer
+    aliases: ["Example Streamer"]
+    platforms:
+      twitch: examplestreamer
+      youtube: "@ExampleStreamer"
+      kick: examplestreamer
+    permission_status: unknown
+    permission_source: ""
+    credit: "@examplestreamer on Twitch"
+    layout: stack
+    facecam_box: [0.75, 0.0, 0.25, 0.28]
+    gameplay_box: [0.0, 0.0, 1.0, 1.0]
+    notes: "Replace with a real creator."
