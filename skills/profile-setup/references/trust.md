@@ -20,3 +20,7 @@ Looks scammy (avoid):
 Platform notes:
 - YouTube flags channels that only reupload others' content as "reused content" for monetization. Clips with captions, hooks and editing choices are stronger — commentary, compilations with narrative, and creator permission are stronger still.
 - Many streamers run paid clipping / "content rewards" programs: clipping their content is invited and paid per views. These are the safest and most profitable creators to clip.
+
+Gambling clips:
+- TikTok bans gambling promotion and often keeps gambling content out of the For You feed. YouTube age-restricts gambling content and removes content showing or naming casino sites Google hasn't approved. Check current policies.
+- Clip the reaction, not the casino screen. No site names, logos, URLs or promo codes. Keep gambling at 15% of posts or less, or run it on a separate account.

@@ -28,3 +28,10 @@ If a creator's facecam isn't set, render one test clip with `blur-pad` and ask t
 
 ## Caption style overrides (`caption_style`)
 `{"font": "Montserrat ExtraBold", "size": 82, "highlight": "FFE11A", "uppercase": true, "max_words": 3, "margin_v": 640}`. Keep one style across the account, because a consistent look builds recognition.
+
+## Gambling streams (extra rules)
+TikTok bans gambling promotion, and YouTube age-restricts gambling content and removes videos that show or name unapproved casino sites. For gambling-stream moments:
+- Clip the **reaction**, not the casino. Use `center-crop` on the facecam, or `stack` with a small game area.
+- Check the transcript and cut out any line naming a casino site or reading a promo or affiliate code. Avoid frames with casino logos or URLs.
+- The hook is about the human moment ("He lost it all in 10 seconds"). Never frame it as winning money.
+- Never put promo codes or casino links in captions. Warn the user if a gambling clip can't be made without showing casino branding.
