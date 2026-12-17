@@ -8,7 +8,7 @@ A Claude Code plugin for running a clipping account. Paste a YouTube video, Twit
 4. **Write the post**: TikTok caption, Shorts title and description, hashtags, and credit.
 5. **Keep you honest** with `creators.yaml`, which records who allows clipping. It warns on unknown creators and refuses ones marked `denied`.
 
-Everything heavy runs locally and free: yt-dlp, ffmpeg, and faster-whisper for transcription. Claude Code is the agent, so you don't need a separate API key.
+Everything heavy runs locally and free: yt-dlp (with a bundled Deno runtime for YouTube), ffmpeg, and faster-whisper for transcription. For YouTube videos, transcripts come straight from YouTube's own word-timed captions when available, so no model is needed. Claude Code is the agent, so you don't need a separate API key.
 
 ---
 
@@ -95,6 +95,10 @@ Clips of creators without permission can get claimed, struck, or flagged as reus
 ---
 
 ## Troubleshooting
+**First step for any problem:** ask Claude to *"run the clipper doctor"*, or *"run the clipper doctor on <video link>"* to also test that video. It checks ffmpeg, YouTube downloading, transcription and disk space, and gives the exact fix for anything missing. Detailed errors are logged to `~/Clipper/clipper.log`.
+
+- **Updating the plugin:** in Claude Code run `/plugin marketplace update clipper`, then `/plugin update clipper@clipper` (or uninstall and reinstall it), then restart Claude Code.
+- **First clip is slow or times out:** ask Claude to *"prepare the transcriber"* once. It downloads the transcription model (~500 MB) ahead of time. YouTube videos with captions don't need it.
 - **"Sign in to confirm you're not a bot"** (YouTube): set `CLIPPER_COOKIES_FROM_BROWSER=chrome`, or whichever browser you're logged into, and restart Claude Code.
 - **Tool timed out on a long VOD**: raise `MCP_TOOL_TIMEOUT` (milliseconds), e.g. `"MCP_TOOL_TIMEOUT": "1800000"` in settings `env`.
 - **Captions in the wrong font**: set `caption_style.font` to a font installed on your computer (e.g. "Montserrat ExtraBold").

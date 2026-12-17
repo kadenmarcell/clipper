@@ -12,7 +12,7 @@ LAYOUTS = ("blur-pad", "center-crop", "stack")
 def probe(path: Path) -> dict:
     out = subprocess.run(
         ["ffprobe", "-v", "error", "-print_format", "json", "-show_streams", "-show_format", str(path)],
-        capture_output=True, text=True, check=True,
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, check=True,
     ).stdout
     data = json.loads(out)
     v = next((s for s in data["streams"] if s["codec_type"] == "video"), {})
@@ -68,7 +68,7 @@ def render(source: Path, out: Path, start: float, duration: float, layout: str =
     workdir = (ass_path.parent if ass_path else out.parent).resolve()
     vf = video_filter(layout, ass_path.name if ass_path else None, **layout_opts)
     cmd = [
-        "ffmpeg", "-y", "-v", "error",
+        "ffmpeg", "-nostdin", "-y", "-v", "error",
         "-ss", f"{max(0.0, start):.3f}", "-t", f"{duration:.3f}", "-i", str(source.resolve()),
         "-filter_complex", vf, "-map", "[v]",
     ]
@@ -78,7 +78,7 @@ def render(source: Path, out: Path, start: float, duration: float, layout: str =
         "-r", str(fps), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
         "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(out.resolve()),
     ]
-    proc = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True)
+    proc = subprocess.run(cmd, cwd=workdir, stdin=subprocess.DEVNULL, capture_output=True, text=True)
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg failed: {proc.stderr.strip()[-1500:]}")
     return out

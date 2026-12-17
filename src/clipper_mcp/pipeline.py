@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from . import creators, scoring
+from .errors import ClipperError, download_hint
 from .render import captions as cap
 from .render import video as vid
 from .signals import audio as audio_sig
@@ -217,7 +218,12 @@ def ensure_section(job: str, start: float, end: float, pad: float = 20) -> dict:
         a = max(0.0, start - pad)
         b = min(float(info.get("duration") or end + pad), end + pad)
         sid = f"s{int(a)}-{int(b)}"
-        path = ytdlp.download_section(info["source"], a, b, d / "sections" / f"{sid}.mp4")
+        try:
+            path = ytdlp.download_section(info["source"], a, b, d / "sections" / f"{sid}.mp4")
+        except Exception as e:  # noqa: BLE001
+            msg = str(e).strip() or repr(e)
+            raise ClipperError("download", f"Couldn't download {fmt_ts(a)}-{fmt_ts(b)}: {msg[-600:]}",
+                               download_hint(msg)) from e
         actual = vid.probe(path)["duration"]
         s = {"id": sid, "start": a, "end": a + actual, "file": str(path)}
     sections = [x for x in sections if x["id"] != s["id"]] + [s]
@@ -225,29 +231,97 @@ def ensure_section(job: str, start: float, end: float, pad: float = 20) -> dict:
     return s
 
 
-def _section_words(job: str, section: dict) -> dict:
+def _section_words(job: str, section: dict, run: bool = True) -> dict | None:
+    """Whisper words for a downloaded section (times relative to the section). Cached."""
     d = existing_job_dir(job)
     cache = d / "sections" / f"{section['id']}.words.json"
     data = load_json(cache)
-    if data is None:
-        from .transcribe import transcribe_words  # heavy import, only when needed
+    if data is None and run:
+        from .transcribe import transcribe_isolated  # runs in a child process
 
-        data = transcribe_words(Path(section["file"]))
+        data = transcribe_isolated(Path(section["file"]), cache.with_suffix(".tmp.json"))
         save_json(cache, data)
+        cache.with_suffix(".tmp.json").unlink(missing_ok=True)
     return data
 
 
-def transcript(job: str, start: float, end: float) -> dict:
+def _cached_section_for(job: str, start: float, end: float) -> dict | None:
+    d = existing_job_dir(job)
+    for s in load_json(d / "sections.json", []):
+        if s["start"] <= start and s["end"] >= end and Path(s["file"]).exists():
+            return s
+    return None
+
+
+def _caption_words(job: str) -> dict | None:
+    """YouTube's own word-timed captions for the whole video (absolute times). Cached per job."""
+    d = existing_job_dir(job)
+    info = load_json(d / "info.json")
+    if info.get("platform") != "youtube":
+        return None
+    cache = d / "captions.json"
+    data = load_json(cache)
+    if data is None:
+        try:
+            data = ytdlp.fetch_caption_words(info["source"]) or {"source": None, "words": []}
+        except Exception as e:  # noqa: BLE001
+            data = {"source": None, "words": [], "error": str(e)[-300:]}
+        save_json(cache, data)
+    return data if data.get("words") else None
+
+
+def window_words(job: str, start: float, end: float, transcriber: str = "auto") -> tuple[list[dict], str, str | None]:
+    """Words with absolute times covering [start, end].
+
+    auto: Whisper words already cached for a downloaded section, else YouTube captions, else Whisper.
+    Returns (words, source, language).
+    """
+    if transcriber not in ("auto", "captions", "whisper"):
+        raise ValueError("transcriber must be auto, captions or whisper")
+    errors = []
+    if transcriber == "auto":
+        sec = _cached_section_for(job, start, end)
+        data = _section_words(job, sec, run=False) if sec else None
+        if data:
+            return [{**w, "start": w["start"] + sec["start"], "end": w["end"] + sec["start"]}
+                    for w in data["words"]], "whisper", data.get("language")
+    if transcriber in ("auto", "captions"):
+        cap_data = _caption_words(job)
+        if cap_data:
+            return cap_data["words"], cap_data["source"], None
+        errors.append("no YouTube captions for this video")
+        if transcriber == "captions":
+            raise ClipperError("transcribe", "This video has no YouTube captions to use.",
+                               "Use transcriber='whisper' (local transcription) instead.")
     sec = ensure_section(job, start, end)
     data = _section_words(job, sec)
-    off = sec["start"]
-    lines = []
-    for s in data["segments"]:
-        a, b = s["start"] + off, s["end"] + off
-        if b >= start and a <= end:
-            lines.append(f"[{fmt_ts(a)} | {a:.1f}s] {s['text']}")
-    return {"job": job, "window": [start, end], "language": data.get("language"),
-            "lines": lines, "word_count": sum(1 for w in data["words"] if start <= w["start"] + off <= end)}
+    return ([{**w, "start": w["start"] + sec["start"], "end": w["end"] + sec["start"]} for w in data["words"]],
+            "whisper", data.get("language"))
+
+
+def words_to_lines(words: list[dict], max_seconds: float = 8.0, gap: float = 0.9) -> list[tuple[float, str]]:
+    lines: list[tuple[float, str]] = []
+    cur: list[dict] = []
+    for w in words:
+        if cur and (w["start"] - cur[-1]["end"] > gap or w["start"] - cur[0]["start"] > max_seconds):
+            lines.append((cur[0]["start"], " ".join(x["word"] for x in cur)))
+            cur = []
+        cur.append(w)
+        if w["word"].endswith((".", "!", "?")):
+            lines.append((cur[0]["start"], " ".join(x["word"] for x in cur)))
+            cur = []
+    if cur:
+        lines.append((cur[0]["start"], " ".join(x["word"] for x in cur)))
+    return lines
+
+
+def transcript(job: str, start: float, end: float, transcriber: str = "auto") -> dict:
+    words, source, language = window_words(job, start, end, transcriber)
+    inside = [w for w in words if start <= w["start"] <= end]
+    lines = [f"[{fmt_ts(t)} | {t:.1f}s] {text}" for t, text in words_to_lines(inside)]
+    return {"job": job, "window": [start, end], "source": source, "language": language,
+            "lines": lines, "word_count": len(inside),
+            **({"note": "No speech found in this window (music/gameplay only?)."} if not inside else {})}
 
 
 # ---------------------------------------------------------------- render
@@ -255,7 +329,7 @@ def render_clip(job: str, start: float, end: float, hook: str = "", layout: str 
                 credit: str | None = None, name: str | None = None, captions: bool = True,
                 caption_style: dict | None = None, crop_x: float = 0.5,
                 facecam_box: list[float] | None = None, gameplay_box: list[float] | None = None,
-                override_permission: bool = False) -> dict:
+                override_permission: bool = False, transcriber: str = "auto") -> dict:
     if end <= start:
         raise ValueError("end must be after start")
     d = existing_job_dir(job)
@@ -274,10 +348,9 @@ def render_clip(job: str, start: float, end: float, hook: str = "", layout: str 
     duration = end - start
     words = []
     if captions:
-        data = _section_words(job, sec)
-        rel = start - sec["start"]
-        words = [{"start": w["start"] - rel, "end": w["end"] - rel, "word": w["word"]}
-                 for w in data["words"] if w["end"] - rel > 0 and w["start"] - rel < duration]
+        abs_words, _source, _lang = window_words(job, start, end, transcriber)
+        words = [{"start": w["start"] - start, "end": w["end"] - start, "word": w["word"]}
+                 for w in abs_words if w["end"] - start > 0 and w["start"] - start < duration]
     style = cap.CaptionStyle(**(caption_style or {}))
     name = slugify(name or f"{job}-{int(start)}-{int(end)}")
     clips_dir = d / "clips"

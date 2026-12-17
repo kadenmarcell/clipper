@@ -30,6 +30,9 @@ Goal: turn one long video into a short, honest list of moments that will work as
    Under the table, list the suggested exact `start`–`end` (seconds) and a draft hook (8 words or fewer) for each keeper.
 6. Ask which ones to render, or offer to "render the top 3". Rendering uses the `make-clips` skill.
 
+## When something fails
+Call the clipper `doctor` tool, passing the video URL, and relay each PROBLEM with its `fix` in plain words. Don't guess at fixes: yt-dlp, Deno and Python come bundled with the plugin, so never tell the user to install yt-dlp.
+
 ## Notes
 - The score is relative within one video: a "1.0" is the best moment *of this video*, not a guaranteed viral hit.
 - YouTube "Most Replayed" (`heatmap`) is the most reliable signal. Twitch clips weighted by views come second.

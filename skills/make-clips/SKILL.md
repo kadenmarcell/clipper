@@ -7,7 +7,7 @@ description: Render finished vertical (1080x1920) clips for TikTok and YouTube S
 
 ## For each chosen moment
 
-1. **Get the words.** Call `get_transcript` for `[start - 15, end + 15]`. If the moment came from somewhere other than `find-moments`, call `get_video_info` first to get the job id and permission status.
+1. **Get the words.** Call `get_transcript` for `[start - 15, end + 15]`. With `transcriber="auto"`, YouTube videos use YouTube's own captions, which is fast and needs no download. Use `transcriber="whisper"` when you need punctuation-accurate local transcription, or when captions are missing or wrong. If the moment came from somewhere other than `find-moments`, call `get_video_info` first to get the job id and permission status.
 2. **Pick exact boundaries** using the absolute-second timestamps in the transcript lines:
    - **Start** about 0.3 s before the first word of the *setup* line. Never start mid-sentence. Skip filler ("so uh, anyway").
    - **End** about 0.5–1.5 s after the payoff or reaction lands. Cut while it's still funny; don't let it trail off.
@@ -21,7 +21,8 @@ description: Render finished vertical (1080x1920) clips for TikTok and YouTube S
 5. **Render.** Call `render_clip` with `job`, `start`, `end`, `hook`, `layout`, and a short `name` (e.g. `streamer-clutch-1v4`).
    - Leave `credit` empty to use the creator's credit line from creators.yaml.
 6. **Check the result.** Read back the returned `transcript` and `duration`. If the first or last words are cut off, adjust by about 0.5 s and render again. If it returned a `warning`, relay it.
-7. Run the **write-post** skill for each clip, then list the file paths.
+7. If any tool fails, call `doctor` with the video URL and relay its fixes. Ask the user to run `prepare_transcriber` once if Whisper times out on its first run.
+8. Run the **write-post** skill for each clip, then list the file paths.
 
 ## Stack layout setup
 If a creator's facecam isn't set, render one test clip with `blur-pad` and ask the user where the facecam is (top-left, top-right, and so on). Save it with `creators_upsert(handle, layout="stack", facecam_box=[x, y, w, h])` using fractions of the frame. A top-right corner cam is usually around `[0.75, 0.0, 0.25, 0.28]`.

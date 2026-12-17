@@ -11,7 +11,8 @@ SR = 8000
 
 def loudness_series(media: Path, n: int | None = None) -> np.ndarray:
     proc = subprocess.run(
-        ["ffmpeg", "-v", "error", "-i", str(media), "-vn", "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(media), "-vn", "-ac", "1", "-ar", str(SR), "-f", "s16le", "-"],
+        stdin=subprocess.DEVNULL,
         capture_output=True,
         check=True,
     )
