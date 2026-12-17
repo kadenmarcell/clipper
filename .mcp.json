@@ -2,7 +2,7 @@
   "mcpServers": {
     "clipper": {
       "command": "uv",
-      "args": ["run", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}", "clipper-mcp"]
+      "args": ["run", "--quiet", "--project", "${CLAUDE_PLUGIN_ROOT}", "python", "-m", "clipper_mcp.server"]
     }
   }
 }

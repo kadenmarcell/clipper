@@ -112,6 +112,20 @@ def test_doctor_reports_checks():
     assert "summary" in report
 
 
+def test_check_fails_when_audio_cannot_be_decoded(monkeypatch):
+    """An incompatible PyAV imports fine and only breaks on decode; the doctor must notice."""
+    import faster_whisper
+
+    from clipper_mcp import transcribe_worker
+
+    def broken(*a, **kw):
+        raise TypeError("open() got an unexpected keyword argument 'metadata_errors'")
+
+    monkeypatch.setattr(faster_whisper, "decode_audio", broken)
+    out = transcribe_worker.check()
+    assert out["ok"] is False and "metadata_errors" in out["error"]
+
+
 def test_youtube_captions_used_for_transcript_and_render(sample_video):
     """A YouTube job with captions: transcript needs no download; render burns the caption words."""
     job = "youtube-TESTID"

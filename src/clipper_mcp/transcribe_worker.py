@@ -15,6 +15,34 @@ def _model_name() -> str:
     return os.environ.get("CLIPPER_WHISPER_MODEL", "small")
 
 
+def _self_test(model_cached: bool) -> None:
+    """Decode a generated 1 s tone, and run it through Whisper if the model is already downloaded.
+
+    Importing faster-whisper isn't enough: an incompatible PyAV only fails once audio is decoded.
+    """
+    import math
+    import struct
+    import tempfile
+    import wave
+    from pathlib import Path
+
+    from faster_whisper import decode_audio
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "tone.wav"
+        with wave.open(str(path), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(16000)
+            w.writeframes(b"".join(struct.pack("<h", int(8000 * math.sin(i * 0.17))) for i in range(16000)))
+        if len(decode_audio(str(path))) == 0:
+            raise RuntimeError("decoding a test tone returned no audio")
+        if model_cached:
+            from .transcribe import transcribe_words
+
+            transcribe_words(path, "en")
+
+
 def check() -> dict:
     out: dict = {"model": _model_name()}
     try:
@@ -36,6 +64,7 @@ def check() -> dict:
             out["model_cached"] = isinstance(cached, str)
         except Exception:  # noqa: BLE001
             out["model_cached"] = None
+        _self_test(bool(out["model_cached"]))
         out["ok"] = True
     except Exception as e:  # noqa: BLE001
         out["ok"] = False

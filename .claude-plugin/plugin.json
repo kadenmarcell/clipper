@@ -1,6 +1,6 @@
 {
   "name": "clipper",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Clipping toolkit: finds the most-replayed / most-hyped moments in YouTube, Twitch and Kick videos and renders 9:16 captioned clips for TikTok and YouTube Shorts.",
   "author": { "name": "clipper" },
   "license": "MIT",
